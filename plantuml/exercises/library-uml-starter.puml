@@ -27,19 +27,95 @@ abstract class Item {
   + getCatalogueNumber() : String
 }
 
-' TODO: add boxes for Book and DVD. What differs between them — a whole class,
-'       or just the value of a loan-period field?
+' Books and DVDs differ only in the VALUE of their loan period, so the loan
+' period is a field of BorrowableItem. Book and DVD are thin subclasses whose
+' constructors just pass in 21 or 7 days.
+' Only borrowable items realize Borrowable, so a ReferenceItem has no borrow()
+' operation at all: it cannot be borrowed because the method does not exist.
+interface Borrowable {
+  + borrow(member : Member) : void
+  + returnItem() : void
+  + isOnLoan() : boolean
+  + getLoanPeriodDays() : int
+  + placeHold(member : Member) : Hold
+}
 
-' TODO: reference-only items cannot be borrowed at all. Decide how to say that
-'       in the diagram: a subclass, or an interface (e.g. "Borrowable") that
-'       only some items realize?
+abstract class BorrowableItem {
+  - loanPeriodDays : int
+  - borrower : Member
+  - holds : List<Hold>
+  + BorrowableItem(title : String, catalogueNumber : String, loanPeriodDays : int)
+  + borrow(member : Member) : void
+  + returnItem() : void
+  + isOnLoan() : boolean
+  + getLoanPeriodDays() : int
+  + placeHold(member : Member) : Hold
+}
 
-' TODO: add Member and Librarian. What do they have in common? Add the common
-'       supertype if you think one is warranted.
+class Book {
+  + Book(title : String, catalogueNumber : String)
+}
 
-' TODO: add whatever represents a hold, and connect it to the classes that need
-'       to know about it.
+class DVD {
+  + DVD(title : String, catalogueNumber : String)
+}
 
-' TODO: add the arrows between all of your types.
+class ReferenceItem {
+  + ReferenceItem(title : String, catalogueNumber : String)
+}
+
+class Catalogue {
+  - items : List<Item>
+  + addItem(item : Item) : void
+  + findItem(catalogueNumber : String) : Item
+}
+
+' Member and Librarian are both people the library knows about. The spec only
+' gives them a name in common, so the shared supertype is deliberately small.
+abstract class Person {
+  - name : String
+  + Person(name : String)
+  + getName() : String
+}
+
+class Member {
+  - memberNumber : String
+  - lateFee : double
+  + Member(name : String, memberNumber : String)
+  + getMemberNumber() : String
+  + getLateFee() : double
+  + clearLateFee() : void
+}
+
+class Librarian {
+  + Librarian(name : String)
+  + addItem(catalogue : Catalogue, item : Item) : void
+  + waiveLateFee(member : Member) : void
+}
+
+' A hold is remembered by the item it is on: when the item is returned, the
+' item is the object at hand and can tell who is next in line.
+class Hold {
+  - member : Member
+  - item : BorrowableItem
+  + Hold(member : Member, item : BorrowableItem)
+  + getMember() : Member
+  + getItem() : BorrowableItem
+}
+
+Item <|-- BorrowableItem
+Item <|-- ReferenceItem
+Borrowable <|.. BorrowableItem
+BorrowableItem <|-- Book
+BorrowableItem <|-- DVD
+
+Person <|-- Member
+Person <|-- Librarian
+
+Catalogue --> "*" Item
+BorrowableItem --> "0..1" Member : borrower
+BorrowableItem --> "*" Hold : holds
+Hold --> "1" Member
+Hold --> "1" BorrowableItem
 
 @enduml
